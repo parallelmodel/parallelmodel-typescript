@@ -1,0 +1,41 @@
+import { Transport, type DefaultParallelModelAuthenticationOptions, type Query } from './transport.js';
+import * as Jobs from './jobs.js';
+import { ParallelModelBlobClient, ParallelModelModelClient, ParallelModelPredictClient } from './shared.js';
+import { ParallelModelPipelineClient } from './pipeline.js';
+export declare class ParallelModelClient {
+    readonly transport: Transport;
+    readonly defaultParallelModelAuthentication: import("./transport.js").DefaultParallelModelAuthentication;
+    readonly modelClient: ParallelModelModelClient;
+    readonly blobClient: ParallelModelBlobClient;
+    readonly predictClient: ParallelModelPredictClient;
+    readonly pipelineClient: ParallelModelPipelineClient;
+    readonly neighborsClient: Jobs.ParallelModelNeighborsClient;
+    readonly randomProjectionClient: Jobs.ParallelModelRandomProjectionClient;
+    readonly decompositionClient: Jobs.ParallelModelDecompositionClient;
+    readonly featureSelectionClient: Jobs.ParallelModelFeatureSelectionClient;
+    readonly imputeClient: Jobs.ParallelModelImputeClient;
+    readonly linearModelClient: Jobs.ParallelModelLinearModelClient;
+    readonly featureExtractionClient: Jobs.ParallelModelFeatureExtractionClient;
+    readonly clusterClient: Jobs.ParallelModelClusterClient;
+    readonly preprocessingClient: Jobs.ParallelModelPreprocessingClient;
+    readonly svmClient: Jobs.ParallelModelSvmClient;
+    readonly modelSelectionClient: Jobs.ParallelModelModelSelectionClient;
+    readonly datasetClient: Jobs.ParallelModelDatasetClient;
+    readonly naiveBayesClient: Jobs.ParallelModelNaiveBayesClient;
+    readonly ensembleClient: Jobs.ParallelModelEnsembleClient;
+    readonly isotonicClient: Jobs.ParallelModelIsotonicClient;
+    readonly gaussianProcessClient: Jobs.ParallelModelGaussianProcessClient;
+    readonly treeClient: Jobs.ParallelModelTreeClient;
+    readonly neuralNetworkClient: Jobs.ParallelModelNeuralNetworkClient;
+    readonly kernelRidgeClient: Jobs.ParallelModelKernelRidgeClient;
+    constructor(options: DefaultParallelModelAuthenticationOptions);
+    get region(): string;
+    authenticateAsync(signal?: AbortSignal): Promise<string>;
+    sendAsync<T = unknown>(method: string, endpoint: string, payload?: unknown, query?: Query, headers?: HeadersInit, timeout?: number, signal?: AbortSignal): Promise<import("./transport.js").ParallelModelResponse<T>>;
+    sendAuthApiAsync<T = unknown>(method: string, endpoint: string, payload?: unknown, query?: Query, timeout?: number, signal?: AbortSignal): Promise<import("./transport.js").ParallelModelResponse<T>>;
+    getAsync<T = unknown>(endpoint: string, query?: Query, headers?: HeadersInit, timeout?: number, signal?: AbortSignal): Promise<import("./transport.js").ParallelModelResponse<T>>;
+    postAsync<T = unknown>(endpoint: string, payload?: unknown, query?: Query, headers?: HeadersInit, timeout?: number, signal?: AbortSignal): Promise<import("./transport.js").ParallelModelResponse<T>>;
+    putAsync<T = unknown>(endpoint: string, payload?: unknown, query?: Query, headers?: HeadersInit, timeout?: number, signal?: AbortSignal): Promise<import("./transport.js").ParallelModelResponse<T>>;
+    deleteAsync<T = unknown>(endpoint: string, query?: Query, headers?: HeadersInit, timeout?: number, signal?: AbortSignal): Promise<import("./transport.js").ParallelModelResponse<T>>;
+}
+//# sourceMappingURL=client.d.ts.map

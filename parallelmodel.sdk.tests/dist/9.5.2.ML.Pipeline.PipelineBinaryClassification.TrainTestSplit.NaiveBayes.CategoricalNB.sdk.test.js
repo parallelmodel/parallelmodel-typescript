@@ -1,0 +1,115 @@
+import { test } from '@jest/globals';
+import { existsSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
+import { ParallelModelClient, PipelineExecutionStatus, PipelineMode, PipelineSteps, PipelineDataKind, PipelinePredictionInputKind } from '@parallelmodel/sdk';
+const projectDirectory = fileURLToPath(new URL('../', import.meta.url));
+const logFile = resolve(projectDirectory, 'outputs', '9.5.2.ML.Pipeline.PipelineBinaryClassification.TrainTestSplit.NaiveBayes.CategoricalNB.text');
+function required(name) {
+    const value = process.env[name];
+    if (!value?.trim())
+        throw new Error(`Missing environment variable ${name}`);
+    return value;
+}
+test('9.5.2.ML.Pipeline.PipelineBinaryClassification.TrainTestSplit.NaiveBayes.CategoricalNB', async () => {
+    const lines = [];
+    const secrets = [];
+    function writeLine(message) {
+        const safe = secrets.reduce((line, secret) => line.replaceAll(secret, '[redacted]'), message);
+        lines.push(safe);
+        console.log(safe);
+    }
+    try {
+        const envFile = [resolve(projectDirectory, '.env'), resolve(projectDirectory, '..', '.env')]
+            .find(path => existsSync(path));
+        if (envFile)
+            process.loadEnvFile(envFile);
+        const modelId = required('PARALLELMODEL_MODEL_ID');
+        const computeSize = required('PARALLELMODEL_COMPUTE_SIZE');
+        const encryptionKey = required('PARALLELMODEL_ENCRYPTION_KEY_1');
+        const clientSecret = required('PARALLELMODEL_CLIENT_SECRET');
+        secrets.push(encryptionKey, clientSecret);
+        const parallelModelClient = new ParallelModelClient({
+            region: required('PARALLELMODEL_REGION'),
+            clientId: required('PARALLELMODEL_CLIENT_ID'),
+            clientSecret, timeout: 300_000, autoRefreshToken: true,
+            refreshBeforeExpiry: 120_000, retryOnUnauthorized: true, maxRetries: 3
+        });
+        const datasetFileName = 'pipeline.binary.classification.csv';
+        const datasetFilePath = [resolve(projectDirectory, 'Datasets', datasetFileName),
+            resolve(projectDirectory, '..', 'Datasets', datasetFileName),
+            ...(process.env.PARALLELMODEL_DATASETS_DIR ? [resolve(process.env.PARALLELMODEL_DATASETS_DIR, datasetFileName)] : [])
+        ].find(path => existsSync(path));
+        if (!datasetFilePath)
+            throw new Error(`Dataset not found: Datasets/${datasetFileName}`);
+        const parallelModelPipeline = parallelModelClient.pipelineClient.create(modelId, {
+            mode: PipelineMode.DiagnosticTraining,
+            allowIndependentPartitionFitForDiagnostics: true,
+            computeSize,
+            defaultOutputKeyReference: 'key',
+            resolveEncryptionKey: () => encryptionKey,
+            apiTimeout: 300_000,
+            pollingInterval: 30_000
+        }).configure(PipelineSteps.datasetUpload(datasetFilePath, "target", undefined, PipelineDataKind.Numeric), PipelineSteps.modelSelection((dataset, outputName) => ({
+            input: {
+                input_blob_id: dataset.blobId,
+                feature_columns: [...dataset.featureColumns],
+                target_column: dataset.targetColumn,
+                file_format: dataset.fileFormat,
+                algorithm_type: "train_test_split",
+                algorithm_params: {
+                    test_size: 0.2,
+                    random_state: 42,
+                    shuffle: true,
+                    stratify: true
+                },
+                evaluation: {
+                    test_size: 0.2,
+                    random_state: 42,
+                    shuffle: true,
+                    stratify: true
+                },
+                generate_graphs: false
+            },
+            output: { name: outputName, tags: ["pipeline", "model-selection"] },
+            request_timeout_seconds: 300
+        })), PipelineSteps.naiveBayes((partitions, outputName) => ({
+            input: {
+                train_blob_id: partitions.train.blobId,
+                test_blob_id: partitions.test.blobId,
+                classifier_type: "CategoricalNB",
+                classifier_params: {
+                    alpha: 1.0
+                },
+                feature_columns: [...partitions.train.featureColumns],
+                file_format: partitions.train.fileFormat,
+                target_column: partitions.train.targetColumn
+            },
+            output: { name: outputName, tags: ["pipeline", "naivebayes"] },
+            request_timeout_seconds: 300
+        })), PipelineSteps.predict("Auto", [1, 1, 1, 1, 1, 1, 1, 1], PipelinePredictionInputKind.Transformed));
+        const pipelineRunResult = await parallelModelPipeline.runAsync({
+            onResponse(event) {
+                writeLine(`${event.module}/${event.algorithm} | ${event.partition} | ${event.operation}`);
+                writeLine(JSON.stringify(event.response) ?? 'undefined');
+            }
+        }, AbortSignal.timeout(119 * 60_000));
+        writeLine(`Pipeline status: ${pipelineRunResult.status}; EvaluationReady: ${pipelineRunResult.evaluationReady}`);
+        if (pipelineRunResult.status !== PipelineExecutionStatus.Succeeded) {
+            const message = pipelineRunResult.status === PipelineExecutionStatus.Cancelled
+                ? 'Pipeline cancelled.' : 'Pipeline failed.';
+            throw new Error(message, { cause: pipelineRunResult.failure?.exception });
+        }
+    }
+    catch (error) {
+        writeLine(inspect(error));
+        throw error;
+    }
+    finally {
+        await mkdir(dirname(logFile), { recursive: true });
+        await writeFile(logFile, lines.join('\n') + '\n', 'utf8');
+    }
+}, 120 * 60_000);

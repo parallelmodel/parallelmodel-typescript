@@ -1,0 +1,23 @@
+
+{
+  "name": "parallelmodel-typescript",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two independent npm packages in a single npm workspace. The SDK contains production code only; the unit-test package depends on the SDK via its public package name (`@parallelmodel/sdk`).",
+  "type": "commonjs",
+  "main": "index.js",
+  "workspaces": [
+    "parallelmodel.sdk",
+    "parallelmodel.sdk.tests"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@parallelmodel/sdk",
+    "test": "npm run test --workspace=@parallelmodel/sdk-unit-tests",
+    "test:coverage": "npm run test:coverage --workspace=@parallelmodel/sdk-unit-tests",
+    "pack:sdk": "npm pack --workspace=@parallelmodel/sdk",
+    "docs": "npm run docs --workspace=@parallelmodel/sdk"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

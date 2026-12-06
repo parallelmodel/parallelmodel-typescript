@@ -1,0 +1,20 @@
+
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "ParallelModel TypeScript SDK",
+  "entryPoints": ["./src/index.ts"],
+  "entryPointStrategy": "resolve",
+  "tsconfig": "./tsconfig.json",
+  "plugin": [
+    "typedoc-plugin-markdown",
+    "typedoc-docusaurus-theme"
+  ],
+  "out": "../../parallelmodel.docs/docs/sdk/typescript",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "hideGenerator": true,
+  "cleanOutputDir": true
+}

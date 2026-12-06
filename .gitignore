@@ -1,0 +1,7 @@
+node_modules/
+coverage/
+ParallelModel.Sdk.UnitTests/dist/
+*.tgz
+.env
+.env.*
+!.env.example

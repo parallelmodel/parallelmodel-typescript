@@ -1,0 +1,22 @@
+{
+  "name": "@parallelmodel/sdk-unit-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --env-file=../.env --experimental-vm-modules run-jest.mjs"
+  },
+  "dependencies": {
+    "@parallelmodel/sdk": "file:../parallelmodel.sdk"
+  },
+  "devDependencies": {
+    "@jest/globals": "^30.0.0",
+    "@types/node": "^22.20.7",
+    "jest": "^30.0.0",
+    "typescript": "^5.8.3"
+  }
+}
